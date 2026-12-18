@@ -27,7 +27,7 @@ async function seed() {
     for (const [name, workflow, checklist] of [
       ['Repairing', 'REPAIR', []], ['Cleaning', 'CLEAN', cleaningTasks],
     ] as const) await tx.serviceType.upsert({ where: { name }, update: {},
-      create: { name, workflow, minPhotos: 2, maxPhotos: 7, checklist: [...checklist] },
+      create: { name, workflow, minPhotos: 6, maxPhotos: 7, checklist: [...checklist] },
     });
     for (const [suffix, brand, model, condition] of [
       ['001', 'Lenovo', 'ThinkPad T14', 'Awaiting inspection'],

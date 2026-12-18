@@ -1,41 +1,78 @@
 import { useState } from 'react';
-import { Activity, CheckCircle2, Clock3, FolderKanban, Laptop, Users, Wrench, Sparkles, Download } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, Download, Laptop, Sparkles, Wrench } from 'lucide-react';
 import type { Asset, Assignment, Named, Page, Person, Project, Role, Service, ServiceType } from '@fleetledger/shared';
 import { displayStatus } from '@fleetledger/shared';
 import { date, query, type AuditEntry, type Common, type Dashboard } from './api';
 import { Dialog, Editor, Pagination, Select, State, Status, useLoad } from './ui';
 import { downloadReport, Review, Timeline } from './detail';
 
-export function Overview({ common, open }: { common: Common; open: (service: Service) => void }) {
+const count = new Intl.NumberFormat();
+
+export function Overview({ common, open, showServices }: {
+  common: Common; open: (service: Service) => void; showServices: () => void;
+}) {
   const [projectId, setProject] = useState('');
   const { data, error } = useLoad<Dashboard>(common.api, '/dashboard' + query({ projectId }));
-  const metric = [
-    ['Laptop assets', data?.assets, Laptop], ['Registered engineers', data?.engineers, Users],
-    ['Active projects', data?.activeProjects, FolderKanban], ['Pending tasks', data?.pending, Clock3],
-    ['Under repair', data?.repairing, Wrench], ['Under cleaning', data?.cleaning, Sparkles],
-    ['Completed tasks', data?.completed, CheckCircle2],
-  ] as const;
-  return <><div className="filter"><Select label="Project" items={common.projects} value={projectId} onChange={setProject}/></div>
-    <State error={error} loading={!data}><div className="metrics">
-      {metric.map(([label, value, Icon]) => <article key={label}><div className="metric-icon"><Icon size={19}/></div><p>{label}</p><strong>{value}</strong></article>)}
-    </div>
-    <div className="dashboard-grid">
-      <section className="panel"><h2>Project progress</h2>{!data?.progress.length && <p className="muted">Service activity will appear here.</p>}
-        {data?.progress.map(row => {
-          const total = row.counts.reduce((sum, value) => sum + value.count, 0);
-          const completed = row.counts.find(value => value.status === 'COMPLETED')?.count ?? 0;
-          return <div className="progress" key={row.id}><div><strong>{row.name}</strong><span>{completed}/{total} completed</span></div><progress value={completed} max={total}/></div>;
-        })}</section>
-      <section className="panel"><h2>Engineer activity</h2>{!data?.engineersActivity.length && <p className="muted">Service activity will appear here.</p>}
-        {data?.engineersActivity.map(row => <div className="progress" key={row.id}><strong>{row.name}</strong>
-          <p>{row.counts.map(value => value.count + ' ' + displayStatus(value.status).toLowerCase()).join(' · ')}</p></div>)}</section>
-    </div>
-    <section className="panel recent"><h2><Activity size={19}/> Recent servicing activity</h2>
-      {!data?.recent.length && <p className="muted">No service records yet.</p>}
-      {data?.recent.map(row => <button className="activity" key={row.id} onClick={() => open(row)}>
-        <span><strong>{row.type.name}</strong><small>{row.project.name} · {row.engineer.name}</small></span>
-        <span>{date(row.createdAt)} <Status value={row.status}/></span></button>)}</section>
-    </State></>;
+  return <>
+    <header className="overview-heading">
+      <div className="page-title"><h1>Operations overview</h1><p>Track fleet health and service activity across projects.</p></div>
+      <Select label="Project" items={common.projects} value={projectId} onChange={setProject}/>
+    </header>
+    <State error={error} loading={!data}>
+      {data && <>
+        <section className="fleet-summary" aria-label="Fleet at a glance">
+          <div className="fleet-total">
+            <div className="fleet-icon"><Laptop size={22} strokeWidth={1.7}/></div>
+            <div><p>Laptops in fleet</p><strong>{count.format(data.assets)}</strong></div>
+          </div>
+          <dl className="fleet-team">
+            <div><dt>Active projects</dt><dd>{count.format(data.activeProjects)}</dd></div>
+            <div><dt>Registered engineers</dt><dd>{count.format(data.engineers)}</dd></div>
+          </dl>
+        </section>
+        <section className="panel service-summary"><h2>Service status</h2>
+          <dl>{([
+            ['Pending tasks', data.pending], ['Under repair', data.repairing],
+            ['Under cleaning', data.cleaning], ['Completed tasks', data.completed],
+          ] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{count.format(value)}</dd></div>)}</dl>
+        </section>
+
+        <div className="dashboard-grid">
+          <section className="panel recent">
+            <div className="section-title"><h2>Recent activity</h2><button className="text-action" onClick={showServices}>All services <ArrowUpRight size={15}/></button></div>
+            {!data.recent.length && <p className="muted">No service records yet.</p>}
+            {data.recent.map(row => {
+              const Icon = row.type.workflow === 'REPAIR' ? Wrench : Sparkles;
+              return <button className="activity activity-entry" key={row.id} onClick={() => open(row)}>
+                <span className="activity-symbol" aria-hidden="true"><Icon size={17} strokeWidth={1.8}/></span>
+                <span className="activity-copy"><strong>{row.asset?.tag ? row.asset.tag + ' · ' : ''}{row.type.name}</strong>
+                  <small>{row.project.name} · {row.engineer.name}</small></span>
+                <span className="activity-meta"><Status value={row.status}/><small>{date(row.createdAt)}</small></span>
+                <ChevronRight className="activity-arrow" size={17} aria-hidden="true"/>
+              </button>;
+            })}
+          </section>
+          <section className="panel team-activity">
+            <h2>Project progress</h2>
+            {!data.progress.length && <p className="muted">No project activity yet.</p>}
+            {data.progress.map(row => {
+              const total = row.counts.reduce((sum, value) => sum + value.count, 0);
+              const completed = row.counts.find(value => value.status === 'COMPLETED')?.count ?? 0;
+              return <div className="progress" key={row.id}>
+                <div><strong>{row.name}</strong><span>{completed}/{total} completed</span></div>
+                <progress aria-label={row.name + ' completion'} value={completed} max={total}/>
+              </div>;
+            })}
+            <h2 className="team-heading">Engineer activity</h2>
+            {!data.engineersActivity.length && <p className="muted">No engineer activity yet.</p>}
+            {data.engineersActivity.map(row => <div className="progress" key={row.id}><strong>{row.name}</strong>
+              <p>{row.counts.map(value => value.count + ' ' + displayStatus(value.status).toLowerCase()).join(' · ')}</p>
+            </div>)}
+          </section>
+        </div>
+      </>}
+    </State>
+  </>;
 }
 const assetFields = ['tag', 'serial', 'brand', 'model', 'processor', 'ram', 'storage', 'condition', 'remarks'] as const;
 export function Assets({ common }: { common: Common }) {
@@ -59,9 +96,9 @@ export function Assets({ common }: { common: Common }) {
       <button className="primary" onClick={() => { select(undefined); setTarget(projectId); setForm(true); }}>Register asset</button>
     </div>
     <section className="panel table-panel"><State error={error} loading={!data} empty={!data?.items.length}>
-      <table><thead><tr><th>Asset tag</th><th>Laptop</th><th>Project</th><th>Status</th><th>Last service</th></tr></thead>
-        <tbody>{data?.items.map(asset => <tr key={asset.id}><td><button className="link" onClick={() => select(asset)}>{asset.tag}</button><small>{asset.serial}</small></td>
-          <td>{asset.brand} {asset.model}</td><td>{asset.project.name}</td><td><Status value={asset.status}/></td><td>{date(asset.lastService)}</td></tr>)}</tbody></table>
+      <table className="responsive-table"><thead><tr><th>Asset tag</th><th>Laptop</th><th>Project</th><th>Status</th><th>Last service</th></tr></thead>
+        <tbody>{data?.items.map(asset => <tr key={asset.id}><td data-label="Asset tag"><span><button className="link" onClick={() => select(asset)}>{asset.tag}</button><small>{asset.serial}</small></span></td>
+          <td data-label="Laptop">{asset.brand} {asset.model}</td><td data-label="Project">{asset.project.name}</td><td data-label="Status"><Status value={asset.status}/></td><td data-label="Last service">{date(asset.lastService)}</td></tr>)}</tbody></table>
     </State><Pagination data={data} page={page} setPage={setPage}/></section>
     {selected && !form && <Dialog title={selected.brand + ' ' + selected.model} close={() => select(undefined)}>
       <button onClick={() => { setTarget(selected.project.id); setForm(true); }}>Edit asset or assignment</button><Timeline common={common} asset={selected}/>
@@ -175,7 +212,7 @@ export function Management({ common, area, role }: { common: Common; area: 'proj
           <label>{person ? 'Reset password (optional)' : 'Initial password'}<input name="password" type="password" minLength={12} autoComplete="new-password" required={!person}/></label>
           {person && <label className="check"><input type="checkbox" name="active" defaultChecked={person.active}/> Active account</label>}</>}
         {area === 'types' && <>{!type && <label>Workflow<select name="workflow"><option value="REPAIR">Repair</option><option value="CLEAN">Cleaning</option></select></label>}
-          <label>Minimum photos<input type="number" name="minPhotos" min="0" max="12" defaultValue={type?.minPhotos ?? 2} required/></label>
+          <label>Minimum photos<input type="number" name="minPhotos" min="0" max="12" defaultValue={type?.minPhotos ?? 6} required/></label>
           <label>Maximum photos<input type="number" name="maxPhotos" min="0" max="12" defaultValue={type?.maxPhotos ?? 7} required/></label>
           <label>Cleaning checklist (one task per line)<textarea name="checklist" defaultValue={type?.checklist.join('\n')}/></label>
           <label className="check"><input type="checkbox" name="active" defaultChecked={(type as ServiceType & { active?: boolean })?.active ?? true}/> Active</label></>}
@@ -206,7 +243,7 @@ export function Audit({ common }: { common: Common }) {
   return <><div className="filter"><Select label="Project" items={common.projects} value={projectId} onChange={v => { setProject(v); setPage(1); }}/>
     <label>Filter event<input type="search" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}/></label></div>
     <section className="panel table-panel"><State error={error} loading={!data} empty={!data?.items.length}>
-      <table><thead><tr><th>Event</th><th>User</th><th>Date and time</th><th>Record</th></tr></thead>
-        <tbody>{data?.items.map(row => <tr key={row.id}><td>{row.action}</td><td>{row.user?.name ?? 'System'}</td><td>{new Date(row.createdAt).toLocaleString()}</td><td>{row.target}</td></tr>)}</tbody></table>
+      <table className="responsive-table"><thead><tr><th>Event</th><th>User</th><th>Date and time</th><th>Record</th></tr></thead>
+        <tbody>{data?.items.map(row => <tr key={row.id}><td data-label="Event">{row.action}</td><td data-label="User">{row.user?.name ?? 'System'}</td><td data-label="Date and time">{new Date(row.createdAt).toLocaleString()}</td><td data-label="Record">{row.target}</td></tr>)}</tbody></table>
     </State><Pagination data={data} page={page} setPage={setPage}/></section></>;
 }

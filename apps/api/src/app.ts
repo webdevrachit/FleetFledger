@@ -7,12 +7,15 @@ import multer from 'multer';
 import pinoHttp from 'pino-http';
 import { Prisma } from '@prisma/client';
 import { z, ZodError } from 'zod';
-import { authenticate, audit, db, HttpError, issueSession, userFields, verifyPassword } from './security';
+import { authenticate, audit, db, hashPassword, HttpError, issueSession, userFields, verifyPassword } from './security';
 import { registry } from './registry';
 import { services } from './services';
 import { photos } from './photos';
 import { reporting } from './reporting';
-import { email } from './validation';
+import { email, name, password } from './validation';
+
+const signupEnabled = () => process.env.SELF_SIGNUP_ENABLED === 'true' ||
+  (process.env.SELF_SIGNUP_ENABLED === undefined && process.env.NODE_ENV !== 'production');
 
 export function createApp(adminDist?: string, mobileDist?: string) {
   const app = express();
@@ -36,6 +39,29 @@ export function createApp(adminDist?: string, mobileDist?: string) {
   });
   const api = express.Router();
   api.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  api.get('/auth/options', (_req, res) => {
+    res.json({ signupEnabled: signupEnabled() });
+  });
+  api.post('/auth/signup', rateLimit({
+    windowMs: 60 * 60_000, limit: 8,
+    message: { error: { message: 'Too many registration attempts. Try again in an hour.' } },
+  }), async (req, res) => {
+    if (!signupEnabled()) throw new HttpError(403, 'Contact your administrator to create an account.');
+    const input = z.object({ name, email, password }).strict().parse(req.body);
+    const hashedPassword = await hashPassword(input.password);
+    try {
+      await db.$transaction(async tx => {
+        const user = await tx.user.create({
+          data: { name: input.name, email: input.email, password: hashedPassword, role: 'ENGINEER' },
+          select: userFields,
+        });
+        await audit(tx, user, 'auth.signup', user.id);
+      });
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
+    }
+    res.status(202).json({ accepted: true });
+  });
   api.post('/auth/login', rateLimit({
     windowMs: 15 * 60_000, limit: 20, skipSuccessfulRequests: true,
     message: { error: { message: 'Too many sign-in attempts. Try again in 15 minutes.' } },

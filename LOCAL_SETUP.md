@@ -16,6 +16,10 @@ Without Docker, start a local PostgreSQL 16 instance, create a dedicated `fleetl
 
 Seed logins are `owner@fleetledger.test`, `admin@fleetledger.test`, and `engineer@fleetledger.test`, each using the synthetic `SEED_PASSWORD`. Seeding is idempotent and leaves existing account passwords intact.
 
+Self-registration is on by default in development. Set `SELF_SIGNUP_ENABLED=false` to disable it. In production, leave it disabled for administrator-provisioned accounts, or enable it only after deciding how your organization will verify identities. FleetLedger does not send verification or password reset emails. An owner can assign an engineer from the **Projects → Manage assignments** interface and reset a password from **Users**. Verify the engineer’s identity before assigning a project.
+
+New seed configurations require six to seven photographs, including at least one before and one after. Owners can edit these limits under **Service types**. Existing workflows keep their configured limits until edited. Existing drafts keep the rules from their creation.
+
 In separate terminals, start the API with `npm run dev:api`, dashboard with `npm run dev:admin`, and Metro with `npm run dev:mobile`. The default API port is 4000 and the Vite admin port is 3000. For a single-origin build, run `CI=1 npm run build` and then `npm run preview`. Open the admin root and `/engineer/` on port 3000.
 
 `UPLOAD_DIR` must be writable and outside served static directories. `ADMIN_ORIGIN` is a comma-separated CORS allowlist for separate browser origins. `PREVIEW_PORT` overrides the single-origin preview port. Keep `.env` and photo backups private.

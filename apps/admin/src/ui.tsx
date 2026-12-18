@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Image, X } from 'lucide-react';
 import { displayStatus, type Named, type Photo as PhotoData } from '@fleetledger/shared';
 import type { Api, Paged } from './api';
@@ -24,7 +24,7 @@ export function State({ error, loading, empty, children }: { error?: string; loa
 }
 export const Status = ({ value }: { value: string }) => <span className={'status ' + value.toLowerCase()}>{displayStatus(value)}</span>;
 export function Pagination<T>({ data, page, setPage }: Paged<T>) {
-  if (!data || data.total === 0) return null;
+  if (!data || (page === 1 && data.total <= data.limit)) return null;
   return <div className="pagination"><span>{(page - 1) * data.limit + 1}–{Math.min(page * data.limit, data.total)} of {data.total}</span>
     <button aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={17}/></button>
     <button aria-label="Next page" disabled={page * data.limit >= data.total} onClick={() => setPage(page + 1)}><ChevronRight size={17}/></button></div>;
@@ -37,8 +37,19 @@ export function Select({ label, items, value, onChange, empty = 'All projects', 
   </select></label>;
 }
 export function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
-  return <dialog open className="dialog" aria-label={title}>
-    <header><h2>{title}</h2><button className="icon" aria-label="Close" onClick={close}><X size={20}/></button></header>
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => { element.close(); };
+  }, []);
+  function dismiss() {
+    dialog.current?.close();
+    close();
+  }
+  return <dialog ref={dialog} className="dialog" aria-labelledby={titleId} onCancel={event => { event.preventDefault(); dismiss(); }}>
+    <header><h2 id={titleId}>{title}</h2><button type="button" className="icon" aria-label="Close" onClick={dismiss}><X size={20}/></button></header>
     {children}
   </dialog>;
 }
