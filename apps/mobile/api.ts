@@ -48,8 +48,13 @@ export async function upload(id: string, token: string, photo: Capture, progress
   data.append('phase', photo.phase);
   data.append('label', photo.label);
   if (Platform.OS === 'web') {
-    const response = await fetch(photo.uri);
-    data.append('photo', await response.blob(), 'capture.jpg');
+    try {
+      const response = await fetch(photo.uri);
+      if (!response.ok) throw new Error('Capture unavailable.');
+      data.append('photo', await response.blob(), 'capture.jpg');
+    } catch {
+      throw new Error('The browser could not read this capture. Retake the photograph and try again.');
+    }
   } else {
     data.append('photo', { uri: photo.uri, type: 'image/jpeg', name: 'capture.jpg' } as unknown as Blob);
   }

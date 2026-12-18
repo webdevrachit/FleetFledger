@@ -23,7 +23,7 @@ export function createApp(adminDist?: string, mobileDist?: string) {
   } }));
   app.use(helmet({ contentSecurityPolicy: {
     directives: {
-      imgSrc: ["'self'", 'blob:', 'data:'], scriptSrc: ["'self'"], workerSrc: ["'self'", 'blob:'],
+      imgSrc: ["'self'", 'blob:', 'data:'], connectSrc: ["'self'", 'blob:'], scriptSrc: ["'self'"], workerSrc: ["'self'", 'blob:'],
     },
   } }));
   app.use(cors({ origin: (process.env.ADMIN_ORIGIN ?? 'http://localhost:3000').split(',') }));

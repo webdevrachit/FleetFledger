@@ -19,3 +19,13 @@ Read LOCAL_SETUP.md, apply migrations, seed only a development database, run the
 ## Known limits
 
 No persistent offline forms or configurable ordering between service families. Transferred assets retain project-level privacy for older service entries. Upload retries require the form to stay open. Bulk asset import, load benchmarking, a storage reconciliation process, and production backup and rollout remain follow-up work.
+
+## Verified in Codex Cloud
+
+- PostgreSQL 16 started under the managed Docker socket. Both Prisma migrations applied successfully and synthetic accounts were seeded.
+- The final TypeScript checks, ESLint, and build completed. Expo exported Android, iOS and web JavaScript bundles. The backend and admin UI built successfully.
+- Two automated Node suites passed, including a database-backed lifecycle test that restarts the API, checks authorization, and confirms that earlier service data and photos persist.
+- The owner-only HTTP preview on port 3000 served both application paths and returned database readiness.
+- npm audit reported 19 moderate and 7 high results after updating the upload image processor to Sharp 0.35.6. The Sharp advisories cleared. Prisma and Expo/React Native development tooling still require an upgrade and a production dependency review. No critical advisory was reported by that command.
+- Native device checks and signed package installation remain pending. See TESTING_GUIDE.md.
+- Three Chromium end-to-end tests passed. They covered administrator sign-in and asset reporting, mobile browser connection failure recovery, and simulated browser camera capture with interrupted upload retry, two confirmed photos, and a submitted cleaning record.

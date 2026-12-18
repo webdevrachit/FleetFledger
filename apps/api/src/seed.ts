@@ -41,4 +41,4 @@ async function seed() {
   });
   console.info('Synthetic data seeded for ' + created.name + '. See LOCAL_SETUP.md for account addresses.');
 }
-seed().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => db.$disconnect()); 
+seed().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => db.$disconnect());
