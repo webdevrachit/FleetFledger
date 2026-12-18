@@ -1,0 +1,236 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  ENGINEER
+}
+
+enum Workflow {
+  REPAIR
+  CLEAN
+}
+
+enum Status {
+  REGISTERED
+  DRAFT
+  COMPLETED
+  NEEDS_FOLLOW_UP
+}
+
+enum Action {
+  MISSING
+  FAULTY
+  REPAIRED
+  REPLACED
+}
+
+enum Phase {
+  BEFORE
+  AFTER
+}
+
+model User {
+  id          String @id @default(uuid())
+  email       String @unique
+  name        String
+  password    String
+  role        Role
+  active      Boolean @default(true)
+  sessions    Session[]
+  assignments Assignment[]
+  services    Service[]
+  assets      Asset[]
+  audit       Audit[]
+}
+
+model Session {
+  hash      String @id
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Client {
+  id       String @id @default(uuid())
+  name     String @unique
+  projects Project[]
+}
+
+model Project {
+  id          String @id @default(uuid())
+  name        String
+  description String @default("")
+  active      Boolean @default(true)
+  clientId    String
+  client      Client @relation(fields: [clientId], references: [id])
+  assignments Assignment[]
+  assets      Asset[]
+  services    Service[]
+
+  @@unique([clientId, name])
+}
+
+model Assignment {
+  userId      String
+  projectId   String
+  canRegister Boolean @default(false)
+  user        User @relation(fields: [userId], references: [id])
+  project     Project @relation(fields: [projectId], references: [id])
+
+  @@id([projectId, userId])
+  @@index([userId])
+}
+
+model Asset {
+  id          String @id @default(uuid())
+  serial      String @unique
+  tag         String @unique
+  brand       String
+  model       String
+  processor   String
+  ram         String
+  storage     String
+  condition   String
+  remarks     String @default("")
+  status      Status @default(REGISTERED)
+  createdAt   DateTime @default(now())
+  lastArrival DateTime?
+  lastService DateTime?
+  projectId   String
+  project     Project @relation(fields: [projectId], references: [id])
+  engineerId  String?
+  engineer    User? @relation(fields: [engineerId], references: [id])
+  services    Service[]
+
+  @@index([projectId, createdAt])
+  @@index([projectId, status])
+}
+
+model ServiceType {
+  id        String @id @default(uuid())
+  name      String @unique
+  workflow  Workflow
+  active    Boolean @default(true)
+  minPhotos Int @default(0)
+  maxPhotos Int @default(7)
+  checklist String[]
+  services  Service[]
+}
+
+model Service {
+  id            String @id @default(uuid())
+  requestId     String @unique
+  assetId       String
+  asset         Asset @relation(fields: [assetId], references: [id])
+  projectId     String
+  project       Project @relation(fields: [projectId], references: [id])
+  engineerId    String
+  engineer      User @relation(fields: [engineerId], references: [id])
+  typeId        String
+  type          ServiceType @relation(fields: [typeId], references: [id])
+  typeName      String
+  checklist     String[]
+  minPhotos     Int
+  maxPhotos     Int
+  status        Status @default(DRAFT)
+  arrivalDate   DateTime
+  before        String
+  after         String @default("")
+  remarks       String @default("")
+  review        String @default("")
+  reviewedAt    DateTime?
+  createdAt     DateTime @default(now())
+  submittedAt   DateTime?
+  repair        Repair?
+  cleaning      Cleaning?
+  components    Component[]
+  photos        Photo[]
+  statusHistory StatusHistory[]
+
+  @@index([assetId, createdAt, id])
+  @@index([projectId, status, createdAt])
+  @@index([engineerId, createdAt])
+}
+
+model Repair {
+  serviceId String @id
+  service   Service @relation(fields: [serviceId], references: [id])
+  problem   String
+  diagnosis String
+  actions   String
+  tests     String
+}
+
+model Cleaning {
+  serviceId    String @id
+  service      Service @relation(fields: [serviceId], references: [id])
+  observations String
+  tasks        CleaningItem[]
+}
+
+model CleaningItem {
+  serviceId String
+  label     String
+  completed Boolean
+  cleaning  Cleaning @relation(fields: [serviceId], references: [serviceId])
+
+  @@id([serviceId, label])
+}
+
+model Component {
+  id        String @id @default(uuid())
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id])
+  name      String
+  action    Action
+  details   String
+
+  @@unique([serviceId, name, action])
+}
+
+model Photo {
+  id        String @id @default(uuid())
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id])
+  digest    String
+  phase     Phase
+  label     String
+  size      Int
+  createdAt DateTime @default(now())
+
+  @@unique([serviceId, digest])
+}
+
+model StatusHistory {
+  id        String @id @default(uuid())
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id])
+  status    Status
+  createdAt DateTime @default(now())
+
+  @@index([serviceId, createdAt])
+}
+
+model Audit {
+  id        String @id @default(uuid())
+  userId    String?
+  user      User? @relation(fields: [userId], references: [id])
+  projectId String?
+  action    String
+  target    String
+  createdAt DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([createdAt])
+}
