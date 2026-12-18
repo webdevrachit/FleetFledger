@@ -24,19 +24,19 @@ export function PreviousVisit({ api, token, assetId, asset, draft = false }: {
       <Text style={s.muted}>{previous.type.name} · {previous.engineer.name} · {previous.project.name}</Text>
       <Text style={s.label}>Condition after previous service</Text>
       <Text style={s.text}>{previous.after || previous.before}</Text>
-      {(['MISSING', 'FAULTY'] as const).map(action => {
+      <View style={styles.facts}>{(['MISSING', 'FAULTY'] as const).map(action => {
         const components = previous.components.filter(component => component.action === action);
         return <View key={action} style={styles.componentList}>
           <Text style={s.label}>{action === 'MISSING' ? 'Missing parts' : 'Faulty parts'}</Text>
           {components.length ? components.map(item => <Text key={item.name} style={s.text}>{item.name}{item.details ? ' · ' + item.details : ''}</Text>)
             : <Text style={s.muted}>None recorded</Text>}
         </View>;
-      })}
+      })}</View>
       {!!photos.length && <>
         <Text style={s.label}>Previous condition photos</Text>
         <View style={styles.photos}>{(showAll ? photos : photos.slice(0, 2)).map(photo =>
           <View key={photo.id} style={styles.photo}><ProtectedPhoto photo={photo} token={token} thumbnail/></View>)}</View>
-        {photos.length > 2 && <Btn label={showAll ? 'Show fewer photos' : `Show all ${photos.length} photos`} secondary onPress={() => setShowAll(value => !value)}/>}
+        {photos.length > 2 && <Btn label={showAll ? 'Show fewer photos' : `Show all ${photos.length} photos`} quiet onPress={() => setShowAll(value => !value)}/>}
       </>}
     </>}
   </Card>;
@@ -44,7 +44,7 @@ export function PreviousVisit({ api, token, assetId, asset, draft = false }: {
 const styles = StyleSheet.create({
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   fact: { flexGrow: 1, flexBasis: 112, backgroundColor: palette.soft, padding: 10, borderRadius: 10, gap: 4 },
-  componentList: { gap: 4 },
+  componentList: { gap: 5, flexGrow: 1, flexBasis: 115, borderTopWidth: 1, borderColor: palette.line, paddingTop: 9 },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  photo: { flexGrow: 1, flexBasis: 145, minWidth: 0, padding: 8, backgroundColor: palette.background, borderRadius: 10 },
+  photo: { flexGrow: 1, flexBasis: 124, minWidth: 0, padding: 8, backgroundColor: palette.background, borderRadius: 10 },
 });

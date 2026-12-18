@@ -63,21 +63,21 @@ export function Login({ onLogin }: { onLogin: (session: Session) => Promise<void
         {signup && <Field label="Full name" value={name} onChangeText={setName} autoComplete="name" maxLength={150}/>}
         <Field label="Email address" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" maxLength={254}/>
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry={!visible}
+          labelAction={<Btn label={visible ? 'Hide password' : 'Show password'} quiet onPress={() => setVisible(value => !value)}/>}
           autoComplete={signup ? 'new-password' : 'current-password'} maxLength={128} onSubmitEditing={signup ? undefined : () => void submit()}/>
         {signup && <Field label="Confirm password" value={confirm} onChangeText={setConfirm} secureTextEntry={!visible}
           autoComplete="new-password" maxLength={128} onSubmitEditing={() => void submit()}/>}
-        <View style={s.row}><Btn label={visible ? 'Hide password' : 'Show password'} secondary onPress={() => setVisible(value => !value)}/></View>
         {!!info && <Text accessibilityRole="alert" style={s.info}>{info}</Text>}
         <ErrorText error={error}/>
         <Btn label={busy ? 'Please wait…' : signup ? 'Create account' : 'Sign in'} disabled={busy} onPress={() => void submit()}/>
       </Card>
       {(signup || enabled) && <Btn label={signup ? 'Back to sign in' : 'Create an engineer account'}
-        secondary disabled={busy} onPress={() => changeMode(!signup)}/>}
+        quiet disabled={busy} onPress={() => changeMode(!signup)}/>}
     </ScrollView>
   </KeyboardAvoidingView>;
 }
 const styles = StyleSheet.create({
   content: { maxWidth: 460, flexGrow: 1, justifyContent: 'center', paddingVertical: 28 },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   mark: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: palette.primary },
 });

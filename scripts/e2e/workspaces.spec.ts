@@ -8,17 +8,24 @@ test('admin uses the registry and report on phone and desktop widths', async ({ 
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Operations overview' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Fleet at a glance' })).toBeVisible();
+  await page.getByRole('button', { name: 'All services' }).click();
+  await expect(page.getByRole('heading', { name: 'Service records' })).toBeVisible();
   await page.getByRole('button', { name: 'Workspace menu' }).click();
   await page.getByRole('button', { name: 'Laptop assets', exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.getByRole('searchbox', { name: 'Search assets' }).fill('DEV-001');
-  await page.getByRole('button', { name: 'DEV-001', exact: true }).click();
+  const assetLink = page.getByRole('button', { name: 'DEV-001', exact: true });
+  await assetLink.click();
   await expect(page.getByRole('heading', { name: 'Lifecycle timeline' })).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();
   expect((await download).suggestedFilename()).toBe('fleetledger-services.csv');
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.getByRole('heading', { name: 'Lifecycle timeline' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(assetLink).toBeFocused();
 });
 
 test('engineer browser recovers from network failure and opens laptop details', async ({ page }) => {
@@ -37,7 +44,7 @@ test('engineer browser recovers from network failure and opens laptop details', 
   await page.getByLabel('Search tag, serial or model').fill('DEV-002');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.getByText('Dell Latitude 5440', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Open laptop' }).click();
+  await page.getByRole('button', { name: /^Open laptop,/ }).click();
   await expect(page.getByText('Lifecycle timeline', { exact: true })).toBeVisible();
 });
 
@@ -125,10 +132,10 @@ test('engineer captures, retries an interrupted upload, and submits cleaning', a
     await page.getByRole('button', { name: 'Find a laptop' }).click();
     await page.getByLabel('Search tag, serial or model').fill(code);
     await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await page.getByRole('button', { name: 'Open laptop' }).click();
+    await page.getByRole('button', { name: /^Open laptop,/ }).click();
     await page.getByRole('button', { name: 'Start service' }).click();
     await expect(page.getByText('No previous service is available for this laptop.')).toBeVisible();
-    await page.getByRole('button', { name: 'Select Cleaning', exact: true }).click();
+    await page.getByRole('radio', { name: 'Select Cleaning', exact: true }).click();
     await page.getByRole('button', { name: 'Open service form' }).click();
     await page.getByRole('button', { name: 'Open camera' }).click();
     const permission = page.getByRole('button', { name: 'Allow camera access' });
@@ -158,7 +165,7 @@ test('engineer captures, retries an interrupted upload, and submits cleaning', a
     await page.getByLabel('Component or custom name').fill('Keyboard');
     await page.getByRole('button', { name: 'faulty', exact: true }).click();
     await page.getByRole('button', { name: 'Add component entry' }).click();
-    await page.getByRole('button', { name: /Screen cleaning/ }).click();
+    await page.getByRole('checkbox', { name: /Screen cleaning/ }).click();
     await page.getByLabel('Condition after service').fill('Clean and inspected');
     await page.getByRole('button', { name: 'Review submission' }).click();
     await page.getByRole('button', { name: 'Submit service', exact: true }).click();

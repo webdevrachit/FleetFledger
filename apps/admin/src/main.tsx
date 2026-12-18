@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Archive, Building2, ClipboardList, FolderKanban, Images, LayoutDashboard, ListChecks, LogOut, Menu, Settings2, Users, Laptop } from 'lucide-react';
+import { Layers, Building2, ClipboardList, FolderKanban, Images, LayoutDashboard, ListChecks, LogOut, Menu, Settings2, Users, Laptop } from 'lucide-react';
 import type { Project, Service, ServiceType, Session } from '@fleetledger/shared';
 import { request, type Api } from './api';
 import { Dialog, Editor, useLoad } from './ui';
@@ -21,13 +21,13 @@ const nav = [
 ] as const;
 type Section = typeof nav[number][0];
 function Brand() {
-  return <div className="brand"><span><Archive size={21}/></span><div>FleetLedger<small>ASSET OPERATIONS</small></div></div>;
+  return <div className="brand"><span><Layers size={19} strokeWidth={1.8}/></span>FleetLedger</div>;
 }
 function Login({ onLogin }: { onLogin: (session: Session) => void }) {
   return <main className="login"><section className="login-feature"><Brand/>
 
-    <div><h1>Manage your laptop fleet</h1><p>Review repairs, cleaning, and condition photos across projects.</p></div></section>
-    <section className="login-form"><div><h2>Sign in</h2><p className="muted">Access your FleetLedger workspace.</p>
+    <div><h1>Manage your laptop fleet</h1><p>Review repairs, cleaning and condition photos across projects.</p></div></section>
+    <section className="login-form"><div><h2>Admin sign in</h2>
       <Editor label="Sign in" action={async data => {
         const session = await request<Session>('/auth/login', undefined, 'POST', Object.fromEntries(data));
         if (session.user.role === 'ENGINEER') {
@@ -61,10 +61,11 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         <span><strong>{session.user.name}</strong><small>{superUser ? 'Super administrator' : 'Administrator'}</small></span>
         <button className="icon" aria-label="Sign out" onClick={onLogout}><LogOut size={19}/></button></div>
     </aside>
-    <main><div className="topbar"><span>{section[1]}</span><span className="environment"><span/> Development workspace</span></div>
-      <div className="content"><header className="page-title"><h1>{area === 'overview' ? 'Operations overview' : section[1]}</h1><p>{section[3]}</p></header>
+    <main><div className="content">
+        <div className="environment">Development workspace</div>
+        {area !== 'overview' && <header className="page-title"><h1>{section[1]}</h1><p>{section[3]}</p></header>}
         {projectError && <p className="error" role="alert">{projectError} <button onClick={common.refresh}>Retry</button></p>}
-        {area === 'overview' && <Overview common={common} open={select}/>}
+        {area === 'overview' && <Overview common={common} open={select} showServices={() => setArea('services')}/>}
         {area === 'assets' && <Assets common={common}/>}
         {(area === 'services' || area === 'gallery') && <Services key={area} common={common} gallery={area === 'gallery'}/>}
         {area === 'audit' && <Audit common={common}/>}

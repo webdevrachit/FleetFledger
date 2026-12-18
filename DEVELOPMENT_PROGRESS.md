@@ -40,3 +40,10 @@ GitHub initially denied the development push. After write access was granted, `f
 - Set fresh development workflows to six to seven photos. The existing synthetic preview received the same configuration for new visits. In-progress records retain their original limits.
 - Production rollout still requires verified account onboarding, production storage and backups, dependency review, and physical-device testing.
 - Type checks, lint, both Node tests, and all four Chromium tests passed. Verified narrow phone layouts at 320, 390, and 430 CSS pixels and the admin layout at 1440 pixels. The final browser flow submitted six simulated camera captures after a forced upload failure and confirmed the next visit displayed the prior condition, parts, and authenticated thumbnails. Android, iOS, and web JavaScript bundles exported successfully.
+
+## Simplified workspace design
+
+- Unified the engineer and admin screens around ink, teal, and light neutral surfaces. The engineer dashboard highlights laptop search, while asset results and service history use compact tappable rows.
+- Grouped admin fleet totals and service status counts. Recent activity links to service records. Project and engineer progress remain alongside recent work on wide screens.
+- Cleaned up service selection, part shortcuts, checklist controls, photo actions, and previous-visit evidence. Admin dialogs support keyboard dismissal and restore focus to the triggering control.
+- Final verification passed for type checking, lint, admin and API builds, Expo web and native bundle export, both PostgreSQL integration tests, and all four Chromium tests. Browser coverage included 320–430 px phone layouts, desktop admin use, keyboard dismissal and focus restoration, signup, and the full six-photo lifecycle workflow.
