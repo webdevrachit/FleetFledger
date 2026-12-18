@@ -1,0 +1,20 @@
+{
+  "name": "fleetledger",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "dev:api": "npm run dev -w @fleetledger/api",
+    "dev:admin": "npm run dev -w @fleetledger/admin",
+    "dev:mobile": "npm run start -w @fleetledger/mobile",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "npm run test -w @fleetledger/api",
+    "db:generate": "prisma generate --schema apps/api/prisma/schema.prisma",
+    "db:migrate": "prisma migrate deploy --schema apps/api/prisma/schema.prisma",
+    "db:seed": "tsx --env-file=.env apps/api/src/seed.ts",
+    "preview": "tsx --env-file=.env apps/api/src/index.ts"
+  },
+  "devDependencies": {"prisma": "^6.19.0", "tsx": "^4.20.0", "typescript": "~5.9.3", "eslint": "^9.39.0", "typescript-eslint": "^8.48.0"}
+}
