@@ -1,10 +1,12 @@
 # REST API
 
-Base path is `/api`. Except for health and login, send `Authorization: Bearer <token>`. A resource outside the caller's project scope returns 404. Invalid input may return 422 with `error.fields`. Duplicate identifiers and incompatible state transitions return 409. Successful list endpoints documented as paginated return `items`, `total`, `page`, and `limit`.
+Base path is `/api`. Except for health and the public authentication routes, send `Authorization: Bearer <token>`. A resource outside the caller's project scope returns 404. Invalid input may return 422 with `error.fields`. Duplicate identifiers and incompatible state transitions return 409. Successful list endpoints documented as paginated return `items`, `total`, `page`, and `limit`.
 
 | Method and route | Purpose |
 | --- | --- |
 | GET `/health` | Database readiness |
+| GET `/auth/options` | Returns whether engineer self-registration is enabled |
+| POST `/auth/signup` | Accepts name, email, and password. New accounts are engineers with no project grants. Returns 202 for both new and already-registered email addresses |
 | POST `/auth/login` | Email and password to bearer token and user |
 | GET `/auth/me`, POST `/auth/logout` | Session profile and revocation |
 | GET/POST `/clients`, PATCH `/clients/:id` | List, create, rename clients |
@@ -30,3 +32,5 @@ Base path is `/api`. Except for health and login, send `Authorization: Bearer <t
 Use `page` and `limit` for assets, users, services and audit. Asset lists support `q`, `projectId`, `status` and `sort`. Services support `q`, `assetId`, `projectId`, `engineerId`, `typeId`, `status`, `mine` and `submitted`. The same identifier and status filters are available on CSV, excluding free-text search. Dashboard supports `projectId`. Audit supports `projectId` and event substring `q`.
 
 Start a service with `requestId` (client UUID), `assetId`, `typeId`, `arrivalDate` (YYYY-MM-DD), and `before`. Submit with `after`, `status` (`COMPLETED` or `NEEDS_FOLLOW_UP`), optional `remarks`, `components` (name, action, details), and the corresponding details object. Repair uses `repair` with `problem`, `diagnosis`, `actions`, `tests`. Cleaning uses `cleaning` with `observations` and `completed` (checklist labels). Upload requires multipart fields `label`, `phase` (`BEFORE` or `AFTER`), and a `photo` file no larger than 8 MiB.
+
+For `submitted=true`, services are ordered by submission time. This powers the previous-visit summary.

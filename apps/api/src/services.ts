@@ -56,8 +56,10 @@ services.get('/services', async (req, res) => {
     engineerId: q.mine === 'true' ? req.actor.id : q.engineerId,
     ...(q.q ? { AND: [{ OR: ['tag', 'serial', 'model'].map(field => ({ asset: { [field]: { contains: q.q, mode: 'insensitive' } } })) }] } : {}),
   };
+  const direction = q.sort === 'oldest' ? 'asc' : 'desc';
+  const chronologicalField = q.submitted === 'true' ? 'submittedAt' : 'createdAt';
   const [rows, total] = await db.$transaction([
-    db.service.findMany({ where, include: serviceInclude, ...pageOptions(q), orderBy: [{ createdAt: q.sort === 'oldest' ? 'asc' : 'desc' }, { id: 'desc' }] }),
+    db.service.findMany({ where, include: serviceInclude, ...pageOptions(q), orderBy: [{ [chronologicalField]: direction }, { id: 'desc' }] }),
     db.service.count({ where }),
   ]);
   res.json({ items: rows.map(presentService), total, page: q.page, limit: q.limit });

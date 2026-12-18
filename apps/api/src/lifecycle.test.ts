@@ -80,6 +80,30 @@ test('PostgreSQL lifecycle, access control, report, and storage integration', as
     users.push(user.id);
     return { id: user.id, email, token: (await login(email)).token };
   }
+  const signup = { name: 'Self-registered engineer', email: 'signup-' + credentials.email, password };
+  await call('/auth/signup', 422, '', 'POST', { ...signup, role: 'SUPER_ADMIN' });
+  const priorSignup = process.env.SELF_SIGNUP_ENABLED;
+  process.env.SELF_SIGNUP_ENABLED = 'false';
+  try {
+    assert.deepEqual(await call('/auth/options', 200), { signupEnabled: false });
+    await call('/auth/signup', 403, '', 'POST', signup);
+  } finally {
+    process.env.SELF_SIGNUP_ENABLED = 'true';
+  }
+  try {
+    assert.deepEqual(await call('/auth/options', 200), { signupEnabled: true });
+    await call('/auth/signup', 202, '', 'POST', signup);
+    await call('/auth/signup', 202, '', 'POST', { ...signup, password: 'Different-password' });
+  } finally {
+    if (priorSignup === undefined) delete process.env.SELF_SIGNUP_ENABLED;
+    else process.env.SELF_SIGNUP_ENABLED = priorSignup;
+  }
+  const newEngineer = await login(signup.email);
+  users.push(newEngineer.user.id);
+  assert.equal(newEngineer.user.role, 'ENGINEER');
+  assert.deepEqual(await call('/projects', 200, newEngineer.token), []);
+  await call('/projects/' + project.id + '/assignments/' + newEngineer.user.id, 204, root, 'PUT', { assigned: true });
+  assert.equal((await call<Project[]>('/projects', 200, newEngineer.token))[0].id, project.id);
   const admin = await createUser('ADMIN', project.id);
   const engineer = await createUser('ENGINEER', project.id);
   const outsider = await createUser('ENGINEER', outsiderProject.id);
