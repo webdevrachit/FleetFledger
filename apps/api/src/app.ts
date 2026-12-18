@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
 import pinoHttp from 'pino-http';
 import { Prisma } from '@prisma/client';

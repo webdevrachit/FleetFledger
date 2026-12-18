@@ -15,6 +15,8 @@ reporting.get('/dashboard', async (req, res) => {
   const q = pageQuery.parse(req.query);
   const project = { ...projectScope(req.actor), id: q.projectId };
   const projectAsset = { project };
+  const projectCounts = db.service.groupBy({ by: ['projectId', 'status'], where: { project }, _count: { _all: true } });
+  const engineerCounts = db.service.groupBy({ by: ['engineerId', 'status'], where: { project }, _count: { _all: true } });
   const [assets, engineers, activeProjects, pending, completed, repairing, cleaning, groups, byEngineer, recent] = await db.$transaction([
     db.asset.count({ where: projectAsset }),
     db.user.count({ where: { role: 'ENGINEER', ...(req.actor.role !== 'SUPER_ADMIN' || q.projectId ? { assignments: { some: { project } } } : {}) } }),
@@ -23,8 +25,8 @@ reporting.get('/dashboard', async (req, res) => {
     db.service.count({ where: { project, status: 'COMPLETED' } }),
     db.asset.count({ where: { project, services: { some: { project, type: { workflow: 'REPAIR' }, status: 'DRAFT' } } } }),
     db.asset.count({ where: { project, services: { some: { project, type: { workflow: 'CLEAN' }, status: 'DRAFT' } } } }),
-    db.service.groupBy({ by: ['projectId', 'status'], orderBy: { projectId: 'asc' }, where: { project }, _count: { _all: true } } as const),
-    db.service.groupBy({ by: ['engineerId', 'status'], orderBy: { engineerId: 'asc' }, where: { project }, _count: { _all: true } } as const),
+    projectCounts,
+    engineerCounts,
     db.service.findMany({ where: { project }, include: serviceInclude, orderBy: { createdAt: 'desc' }, take: 6 }),
   ]);
   const [projects, users] = await Promise.all([
