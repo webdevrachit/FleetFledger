@@ -3,6 +3,7 @@ import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'ex
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Linking, Modal, Platform, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { type Capture } from './api';
 import { Btn, ErrorText, palette, s } from './ui';
 
@@ -34,13 +35,26 @@ export function Camera({ mode, close, captured, scanned }: {
   const consumed = useRef(false);
   const mounted = useRef(true);
   function dismiss() { mounted.current = false; close(); }
+  async function takePicture() {
+    for (let attempt = 0; mounted.current && attempt < 5; attempt++) {
+      try {
+        return await camera.current?.takePictureAsync({ quality: 0.8 });
+      } catch (error) {
+        const waitingForFrame = Platform.OS === 'web' && error instanceof Error &&
+          error.message.includes('does not have enough camera data');
+        if (!waitingForFrame) throw error;
+        if (attempt === 4) throw new Error('The camera is still starting. Wait for the live picture and try again.');
+        await new Promise(resolve => setTimeout(resolve, 120));
+      }
+    }
+  }
   async function shoot() {
     if (!camera.current || busy || !ready) return;
     setBusy(true); setError('');
     let raw: string | undefined;
     let compressed: string | undefined;
     try {
-      const image = await camera.current.takePictureAsync({ quality: 0.8 });
+      const image = await takePicture();
       raw = image?.uri;
       if (!image || !raw) throw new Error('No photo was captured.');
       const context = ImageManipulator.manipulate(raw);
@@ -70,7 +84,7 @@ export function Camera({ mode, close, captured, scanned }: {
     scanned?.(event.data.trim());
   }
   return <Modal visible animationType="none" onRequestClose={dismiss}>
-    <View style={styles.frame}><View style={s.between}><Text style={s.brand}>{mode === 'scan' ? 'Scan asset label' : 'Capture photograph'}</Text>
+    <SafeAreaView style={styles.frame}><View style={s.between}><Text style={[s.brand, { color: palette.white }]}>{mode === 'scan' ? 'Scan asset label' : 'Capture photograph'}</Text>
       <Btn label="Close" secondary onPress={dismiss}/></View>
       <ErrorText error={error}/>
       {permission?.granted ? <>
@@ -81,17 +95,17 @@ export function Camera({ mode, close, captured, scanned }: {
             barcodeScannerSettings={{ barcodeTypes: ['qr', 'code128', 'code39', 'ean13', 'ean8', 'upc_a', 'upc_e'] }}/>
         </View>
         {mode === 'photo' ? <Btn label={busy ? 'Processing…' : 'Take photograph'} disabled={!ready || busy} onPress={() => void shoot()}/>
-          : <Text style={s.brand}>Center the asset label in the camera.</Text>}
+          : <Text style={[s.brand, { color: palette.white }]}>Center the asset label in the camera.</Text>}
       </> : <View style={s.card}><Text style={s.text}>Camera access is required for capture and scanning.</Text>
         <Btn label={permission?.canAskAgain === false && Platform.OS !== 'web' ? 'Open device settings' : 'Allow camera access'}
           onPress={() => {
             const operation = permission?.canAskAgain === false && Platform.OS !== 'web' ? Linking.openSettings() : ask();
             void operation.catch(() => setError('Enable camera permission in your device or browser settings.'));
           }}/></View>}
-    </View>
+    </SafeAreaView>
   </Modal>;
 }
 const styles = StyleSheet.create({
-  frame: { flex: 1, gap: 15, padding: 18, paddingTop: Platform.OS === 'web' ? 18 : 55, backgroundColor: palette.ink },
-  camera: { flex: 1, minHeight: 220, borderRadius: 12, overflow: 'hidden' },
+  frame: { flex: 1, gap: 15, padding: 16, backgroundColor: palette.night },
+  camera: { flex: 1, minHeight: 120, borderRadius: 12, overflow: 'hidden' },
 });

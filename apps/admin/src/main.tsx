@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Archive, Building2, ClipboardList, FolderKanban, Images, LayoutDashboard, ListChecks, LogOut, ScanLine, Settings2, Users, Laptop } from 'lucide-react';
+import { Archive, Building2, ClipboardList, FolderKanban, Images, LayoutDashboard, ListChecks, LogOut, Menu, Settings2, Users, Laptop } from 'lucide-react';
 import type { Project, Service, ServiceType, Session } from '@fleetledger/shared';
 import { request, type Api } from './api';
 import { Dialog, Editor, useLoad } from './ui';
@@ -25,9 +25,8 @@ function Brand() {
 }
 function Login({ onLogin }: { onLogin: (session: Session) => void }) {
   return <main className="login"><section className="login-feature"><Brand/>
-    <div className="login-illustration" aria-hidden="true"><Laptop size={124} strokeWidth={0.9}/><ScanLine size={53} strokeWidth={1.2}/></div>
-    <div><p className="eyebrow">LAPTOP LIFECYCLE MANAGEMENT</p><h1>Every device.<br/>Its complete history.</h1>
-      <p>Track your fleet from registration through every repair, inspection, and cleaning.</p></div></section>
+
+    <div><h1>Manage your laptop fleet</h1><p>Review repairs, cleaning, and condition photos across projects.</p></div></section>
     <section className="login-form"><div><h2>Sign in</h2><p className="muted">Access your FleetLedger workspace.</p>
       <Editor label="Sign in" action={async data => {
         const session = await request<Session>('/auth/login', undefined, 'POST', Object.fromEntries(data));
@@ -39,7 +38,7 @@ function Login({ onLogin }: { onLogin: (session: Session) => void }) {
       }}>
         <label>Email address<input name="email" type="email" autoComplete="username" required/></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" required/></label>
-      </Editor><a href="/engineer/">Open engineer workspace</a></div></section></main>;
+      </Editor><div className="login-links"><a href="/engineer/">Engineer sign-in and account creation</a></div></div></section></main>;
 }
 function Workspace({ session, onLogout }: { session: Session; onLogout: () => void }) {
   const [area, setArea] = useState<Section>('overview');
@@ -54,15 +53,15 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const superUser = session.user.role === 'SUPER_ADMIN';
   return <div className="layout">
     <aside className={menu ? 'sidebar expanded' : 'sidebar'}><Brand/>
-      <button className="menu-button" onClick={() => setMenu(!menu)} aria-expanded={menu}>Workspace menu</button>
-      <nav aria-label="Workspace">{nav.filter(row => superUser || row[0] !== 'types').map(([key, label, Icon]) =>
+      <button className="menu-button" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="workspace-nav" aria-label="Workspace menu"><Menu size={20}/></button>
+      <nav id="workspace-nav" aria-label="Workspace">{nav.filter(row => superUser || row[0] !== 'types').map(([key, label, Icon]) =>
         <button key={key} className={area === key ? 'current' : ''} aria-current={area === key ? 'page' : undefined}
           onClick={() => { setArea(key); setMenu(false); }}><Icon size={18}/>{label}</button>)}</nav>
       <div className="account"><span className="avatar">{session.user.name.split(' ').slice(0, 2).map(v => v[0]).join('')}</span>
         <span><strong>{session.user.name}</strong><small>{superUser ? 'Super administrator' : 'Administrator'}</small></span>
         <button className="icon" aria-label="Sign out" onClick={onLogout}><LogOut size={19}/></button></div>
     </aside>
-    <main><div className="topbar"><span>Workspace / {section[1]}</span><span className="environment"><span/> Development workspace</span></div>
+    <main><div className="topbar"><span>{section[1]}</span><span className="environment"><span/> Development workspace</span></div>
       <div className="content"><header className="page-title"><h1>{area === 'overview' ? 'Operations overview' : section[1]}</h1><p>{section[3]}</p></header>
         {projectError && <p className="error" role="alert">{projectError} <button onClick={common.refresh}>Retry</button></p>}
         {area === 'overview' && <Overview common={common} open={select}/>}

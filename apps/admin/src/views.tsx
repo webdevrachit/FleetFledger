@@ -59,9 +59,9 @@ export function Assets({ common }: { common: Common }) {
       <button className="primary" onClick={() => { select(undefined); setTarget(projectId); setForm(true); }}>Register asset</button>
     </div>
     <section className="panel table-panel"><State error={error} loading={!data} empty={!data?.items.length}>
-      <table><thead><tr><th>Asset tag</th><th>Laptop</th><th>Project</th><th>Status</th><th>Last service</th></tr></thead>
-        <tbody>{data?.items.map(asset => <tr key={asset.id}><td><button className="link" onClick={() => select(asset)}>{asset.tag}</button><small>{asset.serial}</small></td>
-          <td>{asset.brand} {asset.model}</td><td>{asset.project.name}</td><td><Status value={asset.status}/></td><td>{date(asset.lastService)}</td></tr>)}</tbody></table>
+      <table className="responsive-table"><thead><tr><th>Asset tag</th><th>Laptop</th><th>Project</th><th>Status</th><th>Last service</th></tr></thead>
+        <tbody>{data?.items.map(asset => <tr key={asset.id}><td data-label="Asset tag"><span><button className="link" onClick={() => select(asset)}>{asset.tag}</button><small>{asset.serial}</small></span></td>
+          <td data-label="Laptop">{asset.brand} {asset.model}</td><td data-label="Project">{asset.project.name}</td><td data-label="Status"><Status value={asset.status}/></td><td data-label="Last service">{date(asset.lastService)}</td></tr>)}</tbody></table>
     </State><Pagination data={data} page={page} setPage={setPage}/></section>
     {selected && !form && <Dialog title={selected.brand + ' ' + selected.model} close={() => select(undefined)}>
       <button onClick={() => { setTarget(selected.project.id); setForm(true); }}>Edit asset or assignment</button><Timeline common={common} asset={selected}/>
@@ -175,7 +175,7 @@ export function Management({ common, area, role }: { common: Common; area: 'proj
           <label>{person ? 'Reset password (optional)' : 'Initial password'}<input name="password" type="password" minLength={12} autoComplete="new-password" required={!person}/></label>
           {person && <label className="check"><input type="checkbox" name="active" defaultChecked={person.active}/> Active account</label>}</>}
         {area === 'types' && <>{!type && <label>Workflow<select name="workflow"><option value="REPAIR">Repair</option><option value="CLEAN">Cleaning</option></select></label>}
-          <label>Minimum photos<input type="number" name="minPhotos" min="0" max="12" defaultValue={type?.minPhotos ?? 2} required/></label>
+          <label>Minimum photos<input type="number" name="minPhotos" min="0" max="12" defaultValue={type?.minPhotos ?? 6} required/></label>
           <label>Maximum photos<input type="number" name="maxPhotos" min="0" max="12" defaultValue={type?.maxPhotos ?? 7} required/></label>
           <label>Cleaning checklist (one task per line)<textarea name="checklist" defaultValue={type?.checklist.join('\n')}/></label>
           <label className="check"><input type="checkbox" name="active" defaultChecked={(type as ServiceType & { active?: boolean })?.active ?? true}/> Active</label></>}
@@ -206,7 +206,7 @@ export function Audit({ common }: { common: Common }) {
   return <><div className="filter"><Select label="Project" items={common.projects} value={projectId} onChange={v => { setProject(v); setPage(1); }}/>
     <label>Filter event<input type="search" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}/></label></div>
     <section className="panel table-panel"><State error={error} loading={!data} empty={!data?.items.length}>
-      <table><thead><tr><th>Event</th><th>User</th><th>Date and time</th><th>Record</th></tr></thead>
-        <tbody>{data?.items.map(row => <tr key={row.id}><td>{row.action}</td><td>{row.user?.name ?? 'System'}</td><td>{new Date(row.createdAt).toLocaleString()}</td><td>{row.target}</td></tr>)}</tbody></table>
+      <table className="responsive-table"><thead><tr><th>Event</th><th>User</th><th>Date and time</th><th>Record</th></tr></thead>
+        <tbody>{data?.items.map(row => <tr key={row.id}><td data-label="Event">{row.action}</td><td data-label="User">{row.user?.name ?? 'System'}</td><td data-label="Date and time">{new Date(row.createdAt).toLocaleString()}</td><td data-label="Record">{row.target}</td></tr>)}</tbody></table>
     </State><Pagination data={data} page={page} setPage={setPage}/></section></>;
 }

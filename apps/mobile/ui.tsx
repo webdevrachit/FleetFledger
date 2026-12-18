@@ -4,34 +4,45 @@ import type { Page, Photo, Service } from '@fleetledger/shared';
 import { displayStatus } from '@fleetledger/shared';
 import { type Api, photoSource, shortDate, webPhoto } from './api';
 
-export const palette = { ink: '#192b23', green: '#cce88b', background: '#f2f5ed', white: '#fff', muted: '#54665b', line: '#d8e1d5', red: '#a52f22' };
+export const palette = {
+  ink: '#161a35', primary: '#3936c8', background: '#f4f5fb', white: '#fff',
+  muted: '#555c77', line: '#dce0ee', red: '#a62d34', soft: '#ececfe', night: '#181941',
+};
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.background },
-  body: { padding: 18, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 36 },
-  header: { backgroundColor: palette.ink, padding: 17, paddingTop: Platform.OS === 'web' ? 17 : 54, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  brand: { fontSize: 22, fontWeight: '800', color: palette.white, letterSpacing: -0.8 },
-  nav: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, padding: 10, borderTopWidth: 1, borderColor: palette.line, backgroundColor: palette.white, justifyContent: 'center' },
-  h1: { fontSize: 29, fontWeight: '800', letterSpacing: -1, color: palette.ink },
-  h2: { fontSize: 19, fontWeight: '700', color: palette.ink },
-  text: { fontSize: 15, lineHeight: 22, color: palette.ink },
-  muted: { fontSize: 14, lineHeight: 20, color: palette.muted },
+  body: { paddingHorizontal: 16, paddingTop: 20, gap: 16, maxWidth: 760, width: '100%', alignSelf: 'center', paddingBottom: 26 },
+  header: { backgroundColor: palette.white, borderBottomWidth: 1, borderColor: palette.line },
+  headerInner: { maxWidth: 760, width: '100%', paddingHorizontal: 16, paddingVertical: 8, alignSelf: 'center',
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  brand: { fontSize: 23, fontWeight: '800', color: palette.ink, letterSpacing: -0.9, flexShrink: 1 },
+  navShell: { borderTopWidth: 1, borderColor: palette.line, backgroundColor: palette.white },
+  nav: { flexDirection: 'row', gap: 2, paddingHorizontal: 8, paddingVertical: 5, width: '100%', maxWidth: 540, alignSelf: 'center' },
+  navItem: { flex: 1, minWidth: 0, minHeight: 49, padding: 3, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12 },
+  navCurrent: { backgroundColor: palette.soft },
+  navText: { fontSize: 12, color: palette.muted, fontWeight: '700', textAlign: 'center' },
+  h1: { fontSize: 32, fontWeight: '800', lineHeight: 38, letterSpacing: -1.25, color: palette.ink, flexShrink: 1 },
+  h2: { fontSize: 20, fontWeight: '700', letterSpacing: -0.4, color: palette.ink, flexShrink: 1 },
+  text: { fontSize: 15, lineHeight: 23, color: palette.ink, flexShrink: 1 },
+  muted: { fontSize: 14, lineHeight: 21, color: palette.muted, flexShrink: 1 },
   label: { fontSize: 14, fontWeight: '700', color: palette.ink },
-  card: { borderRadius: 15, backgroundColor: palette.white, padding: 15, gap: 9, borderWidth: 1, borderColor: palette.line },
+  card: { borderRadius: 18, backgroundColor: palette.white, padding: 16, gap: 12, borderWidth: 1, borderColor: palette.line },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   between: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' },
   stack: { gap: 10 },
-  field: { gap: 5 },
-  input: { backgroundColor: palette.white, color: palette.ink, borderColor: '#b9c8bb', borderWidth: 1, borderRadius: 9, padding: 11, minHeight: 45, fontSize: 16 },
-  error: { color: palette.red, backgroundColor: '#fceee9', borderRadius: 8, padding: 10 },
-  button: { backgroundColor: palette.green, borderRadius: 9, minHeight: 43, paddingHorizontal: 13, paddingVertical: 9, alignItems: 'center', justifyContent: 'center' },
+  field: { gap: 6 },
+  input: { backgroundColor: palette.white, color: palette.ink, borderColor: '#bfc5df', borderWidth: 1, borderRadius: 11, padding: 11, minHeight: 48, fontSize: 16 },
+  error: { color: palette.red, backgroundColor: '#fff0f0', borderRadius: 10, padding: 12 },
+  info: { color: palette.ink, backgroundColor: palette.soft, borderRadius: 10, padding: 12, lineHeight: 21 },
+  button: { maxWidth: '100%', backgroundColor: palette.primary, borderRadius: 11, minHeight: 46, paddingHorizontal: 13, paddingVertical: 9, alignItems: 'center', justifyContent: 'center' },
   secondary: { backgroundColor: palette.white, borderColor: palette.line, borderWidth: 1 },
-  buttonText: { color: palette.ink, fontWeight: '700', fontSize: 14 },
-  chip: { alignSelf: 'flex-start', color: '#34542d', backgroundColor: '#e8f0dc', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, fontWeight: '700', fontSize: 12 },
-  image: { width: '100%', minHeight: 200, height: 230, backgroundColor: '#e4e9e1', borderRadius: 9 },
+  buttonText: { color: palette.white, fontWeight: '700', fontSize: 14, textAlign: 'center' },
+  secondaryText: { color: palette.ink },
+  chip: { alignSelf: 'flex-start', color: '#3432a3', backgroundColor: palette.soft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, fontWeight: '700', fontSize: 12 },
+  image: { width: '100%', height: 220, backgroundColor: palette.soft, borderRadius: 11 },
 });
 export function Btn({ label, onPress, secondary, disabled }: { label: string; onPress: () => void; secondary?: boolean; disabled?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
-    style={[s.button, secondary && s.secondary, disabled && { opacity: 0.5 }]}><Text style={s.buttonText}>{label}</Text></Pressable>;
+    style={({ pressed }) => [s.button, secondary && s.secondary, (pressed || disabled) && { opacity: disabled ? 0.5 : 0.82 }]}><Text style={[s.buttonText, secondary && s.secondaryText]}>{label}</Text></Pressable>;
 }
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   return <View style={s.field}><Text style={s.label}>{label}</Text>
@@ -64,8 +75,8 @@ export function Pager<T>({ data, page, setPage }: { data?: Page<T>; page: number
     <Text style={s.muted}>{data.total} records · Page {page}</Text>
     <Btn secondary label="Next" disabled={page * data.limit >= data.total} onPress={() => setPage(page + 1)}/></View>;
 }
-function ProtectedPhoto({ photo, token }: { photo: Photo; token: string }) {
-  const [mode, setMode] = useState<0 | 1 | 2>(0);
+export function ProtectedPhoto({ photo, token, thumbnail = false }: { photo: Photo; token: string; thumbnail?: boolean }) {
+  const [mode, setMode] = useState<0 | 1 | 2>(thumbnail ? 1 : 0);
   const [uri, setUri] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
@@ -80,10 +91,11 @@ function ProtectedPhoto({ photo, token }: { photo: Photo; token: string }) {
   }, [photo.id, token, mode]);
   const source = Platform.OS === 'web' ? uri ? { uri } : undefined : photoSource(photo.id, token, mode === 2);
   return <View style={s.stack}><Text style={s.label}>{photo.phase === 'BEFORE' ? 'Before' : 'After'} · {photo.label}</Text>
-    {mode > 0 && source && <Image source={source} style={s.image} resizeMode="contain" accessibilityLabel={photo.label} onError={() => setError('Photograph unavailable.')}/>}
+    {mode > 0 && source && <Image source={source} style={[s.image, thumbnail && mode === 1 && { height: 120 }]} resizeMode={thumbnail && mode === 1 ? 'cover' : 'contain'} accessibilityLabel={photo.label} onError={() => setError('Photograph unavailable.')}/>}
+    {mode > 0 && !source && !error && <ActivityIndicator accessibilityLabel="Loading photograph" color={palette.primary}/>}
     <ErrorText error={error}/>{mode === 0 ? <Btn label="Load photograph" secondary onPress={() => { setError(''); setMode(1); }}/>
-      : <View style={s.row}><Btn label="Hide photograph" secondary onPress={() => { setMode(0); setUri(''); }}/>
-        {mode === 1 && <Btn label="Full image" secondary onPress={() => { setUri(''); setMode(2); }}/>}</View>}
+      : <View style={s.row}><Btn label={thumbnail && mode === 2 ? 'Back to thumbnail' : 'Hide photograph'} secondary onPress={() => { setMode(thumbnail && mode === 2 ? 1 : 0); setUri(''); setError(''); }}/>
+        {mode === 1 && <Btn label="Full image" secondary onPress={() => { setUri(''); setError(''); setMode(2); }}/>}</View>}
   </View>;
 }
 export function ServiceCard({ record, token, resume }: { record: Service; token: string; resume?: () => void }) {

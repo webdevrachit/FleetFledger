@@ -30,4 +30,13 @@ No persistent offline forms or configurable ordering between service families. T
 - Native device checks and signed package installation remain pending. See TESTING_GUIDE.md.
 - Three Chromium end-to-end tests passed. They covered administrator sign-in and asset reporting, mobile browser connection failure recovery, and simulated browser camera capture with interrupted upload retry, two confirmed photos, and a submitted cleaning record.
 
-The push attempt for `fleetledger-development` returned GitHub HTTP 403 for the connected account. The Cloud access check could not verify permission. The local branch contains the complete commits. No pull request was created. A Git bundle can be generated with `git bundle create data/fleetledger.bundle fleetledger-development`.
+GitHub initially denied the development push. After write access was granted, `fleetledger-development` was pushed and merged into `main` through pull request #1.
+
+## Mobile UI and onboarding refresh
+
+- Refreshed the admin and engineer interfaces with a shared visual palette, larger touch targets, native safe areas, phone navigation, and mobile asset and audit tables.
+- Added engineer self-registration and sign-in without automatic project access. An owner assigns project access after verifying the engineer's identity.
+- Put the last arrival, last submitted service, condition, missing and faulty parts, and protected photo thumbnails on the start-service screen. The service form can reopen this summary.
+- Set fresh development workflows to six to seven photos. The existing synthetic preview received the same configuration for new visits. In-progress records retain their original limits.
+- Production rollout still requires verified account onboarding, production storage and backups, dependency review, and physical-device testing.
+- Type checks, lint, both Node tests, and all four Chromium tests passed. Verified narrow phone layouts at 320, 390, and 430 CSS pixels and the admin layout at 1440 pixels. The final browser flow submitted six simulated camera captures after a forced upload failure and confirmed the next visit displayed the prior condition, parts, and authenticated thumbnails. Android, iOS, and web JavaScript bundles exported successfully.

@@ -1,43 +1,32 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { randomUUID } from 'expo-crypto';
 import type { Asset, Page, Person, Project, Service, ServiceType, Session } from '@fleetledger/shared';
 import { displayStatus } from '@fleetledger/shared';
 import { type Api, params, request, savedToken, saveToken, shortDate, today } from './api';
 import { Camera, purgeCaptures } from './camera';
-import { Btn, Card, ErrorText, Field, Header, Loading, Pager, ServiceCard, s, useData } from './ui';
+import { Btn, Card, ErrorText, Field, Header, Loading, Pager, ServiceCard, palette, s, useData } from './ui';
 import { Workflow } from './workflow';
+import { Login } from './auth';
+import { PreviousVisit } from './arrival';
 
 type Screen = 'home' | 'projects' | 'assets' | 'register' | 'detail' | 'start' | 'workflow' | 'confirmed' | 'history' | 'profile' | 'settings';
-function Login({ onLogin }: { onLogin: (session: Session) => Promise<void> }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function login() {
-    if (!email.trim() || !password) { setError('Enter your email address and password.'); return; }
-    setError(''); setBusy(true);
-    try { await onLogin(await request<Session>('/auth/login', undefined, 'POST', { email: email.trim(), password })); }
-    catch (err) { setError((err as Error).message); } finally { setBusy(false); }
-  }
-  return <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <View style={s.header}><Text style={s.brand}>FleetLedger</Text></View>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
-      <Header title="Engineer workspace" hint="Sign in to inspect laptops and record servicing."/>
-      <Card><Field label="Email address" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address"/>
-        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" onSubmitEditing={() => void login()}/>
-        <ErrorText error={error}/><Btn label={busy ? 'Signing in…' : 'Sign in'} disabled={busy} onPress={() => void login()}/>
-      </Card>
-    </ScrollView>
-  </KeyboardAvoidingView>;
-}
+const tabs = [
+  ['home', 'Home', 'grid-outline'],
+  ['projects', 'Projects', 'folder-outline'],
+  ['assets', 'Assets', 'laptop-outline'],
+  ['history', 'History', 'time-outline'],
+] as const;
 function Assets({ api, project, open, register }: { api: Api; project?: Project; open: (asset: Asset) => void; register: () => void }) {
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('newest');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState(false);
   const [scan, setScan] = useState(false);
   const [scanned, setScanned] = useState(false);
   const [scanError, setScanError] = useState('');
@@ -50,12 +39,13 @@ function Assets({ api, project, open, register }: { api: Api; project?: Project;
     <Card><Field label="Search tag, serial or model" value={input} onChangeText={setInput} onSubmitEditing={() => apply(input)}/>
       <View style={s.row}><Btn label="Search" onPress={() => apply(input)}/>{Platform.OS !== 'web' && <Btn label="Scan label" onPress={() => setScan(true)} secondary/>}
         <Btn label="Register asset" onPress={register} secondary/></View>
-      <Text style={s.label}>Status</Text>
+      <Btn label={filters ? 'Hide filters' : 'Filter and sort'} onPress={() => setFilters(value => !value)} secondary/>
+      {filters && <><Text style={s.label}>Status</Text>
       <View style={s.row}>{['', 'REGISTERED', 'DRAFT', 'COMPLETED', 'NEEDS_FOLLOW_UP'].map(value =>
         <Btn key={value} label={value ? displayStatus(value) : 'All'} secondary={status !== value} onPress={() => { setStatus(value); setPage(1); }}/>)}</View>
       <Text style={s.label}>Sort assets</Text>
       <View style={s.row}>{[['newest', 'Newest'], ['oldest', 'Oldest'], ['tag', 'Tag']].map(([value, label]) =>
-        <Btn key={value} label={label} secondary={sort !== value} onPress={() => { setSort(value); setPage(1); }}/>)}</View>
+        <Btn key={value} label={label} secondary={sort !== value} onPress={() => { setSort(value); setPage(1); }}/>)}</View></>}
     </Card>
     <ErrorText error={scanError}/>
     <Loading error={result.error} retry={result.retry} pending={!result.data}/>
@@ -134,7 +124,7 @@ function Detail({ api, token, user, asset, start, resume }: { api: Api; token: s
     <History api={api} token={token} user={user} asset={asset} resume={resume}/>
   </>;
 }
-function Start({ api, asset, begin }: { api: Api; asset: Asset; begin: (row: Service) => void }) {
+function Start({ api, token, asset, begin }: { api: Api; token: string; asset: Asset; begin: (row: Service) => void }) {
   const [typeId, setType] = useState('');
   const [arrivalDate, setArrival] = useState(today);
   const [before, setBefore] = useState(asset.condition);
@@ -150,6 +140,7 @@ function Start({ api, asset, begin }: { api: Api; asset: Asset; begin: (row: Ser
     catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   }
   return <><Header title="Start service" hint={asset.tag + ' · ' + asset.project.name}/>
+    <PreviousVisit api={api} token={token} assetId={asset.id} asset={asset}/>
     <Loading error={types.error} retry={types.retry} pending={!types.data}/>
     {types.data?.filter(t => (t as ServiceType & { active?: boolean }).active !== false).map(type => <Card key={type.id}>
       <Text style={s.h2}>{type.name}</Text><Text style={s.muted}>{type.minPhotos}–{type.maxPhotos} photographs</Text>
@@ -178,14 +169,23 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     catch (err) { setError((err as Error).message); }
   }
   const locked = screen === 'workflow';
-  return <View style={s.screen}>
-    <View style={s.header}><Text style={s.brand}>FleetLedger</Text>
-      {!locked && <Btn label="Profile" secondary onPress={() => { setError(''); setScreen('profile'); }}/>}</View>
+  const activeTab = screen === 'detail' || screen === 'start' || screen === 'register' ? 'assets' : screen;
+  return <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={s.header}><View style={s.headerInner}><View style={[s.row, { flexShrink: 1 }]}>
+      <Ionicons name="layers-outline" size={23} color={palette.primary}/><Text style={s.brand}>FleetLedger</Text>
+    </View>{!locked && <Btn label="Profile" secondary onPress={() => { setError(''); setScreen('profile'); }}/>}</View></View>
     <ScrollView key={screen} keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
       <ErrorText error={error}/>
       {screen === 'home' && <><Header title="Engineer dashboard" hint={'Signed in as ' + session.user.name}/>
-        <Card><Text style={s.h2}>Service workspace</Text><Text style={s.muted}>{project?.name ?? 'All assigned projects'}</Text>
-          <Btn label="Find a laptop" onPress={() => setScreen('assets')}/><Btn label="Choose project" onPress={() => setScreen('projects')} secondary/></Card>
+        {projects.data?.length === 0 ? <Card>
+          <Text style={s.h2}>Awaiting project assignment</Text>
+          <Text style={s.muted}>Ask your FleetLedger administrator to assign you a project. Your assets and service tasks will appear here after assignment.</Text>
+          <Btn label="Refresh project access" onPress={projects.retry} secondary/>
+        </Card> : <Card>
+          <View style={s.row}><Ionicons name="laptop-outline" size={21} color={palette.primary}/><Text style={s.h2}>Service workspace</Text></View>
+          <Text style={s.muted}>{project?.name ?? 'All assigned projects'}</Text>
+          <Btn label="Find a laptop" onPress={() => setScreen('assets')}/><Btn label="Choose project" onPress={() => setScreen('projects')} secondary/>
+        </Card>}
         <Text style={s.h2}>Recent work</Text><Loading error={summary.error} retry={summary.retry} pending={!summary.data}/>
         {summary.data?.items.length === 0 && <Text style={s.muted}>Your recent work will appear here.</Text>}
         {summary.data?.items.map(row => <ServiceCard key={row.id} record={row} token={session.token} resume={() => resume(row, 'home')}/>)}</>}
@@ -197,7 +197,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       {screen === 'assets' && <Assets api={api} project={project} open={open} register={() => setScreen('register')}/>}
       {screen === 'register' && <><Loading error={projects.error} retry={projects.retry} pending={!projects.data}/><Register api={api} projects={projects.data ?? []} active={project} open={open}/></>}
       {screen === 'detail' && asset && <Detail key={asset.id} api={api} token={session.token} user={session.user} asset={asset} start={() => setScreen('start')} resume={row => resume(row, 'detail')}/>}
-      {screen === 'start' && asset && <><Start api={api} asset={asset} begin={row => resume(row, 'detail')}/><Btn label="Back to laptop" secondary onPress={() => setScreen('detail')}/></>}
+      {screen === 'start' && asset && <><Start api={api} token={session.token} asset={asset} begin={row => resume(row, 'detail')}/><Btn label="Back to laptop" secondary onPress={() => setScreen('detail')}/></>}
       {screen === 'workflow' && work && <Workflow key={work.id} api={api} token={session.token} service={work} close={() => setScreen(returnTo)}
         complete={row => { setWork(row); setScreen('confirmed'); }}/>}
       {screen === 'confirmed' && <><Header title="Service submitted" hint="The record and confirmed photographs are available in the laptop timeline."/>
@@ -214,9 +214,13 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         <Text style={s.muted}>Development workspace</Text><Btn label="Sign out" onPress={onLogout}/></Card></>}
       {screen === 'detail' && error && <Btn label="Refresh laptop" onPress={() => void refreshAsset()}/>}
     </ScrollView>
-    {!locked && <View style={s.nav}>{([['home', 'Home'], ['projects', 'Projects'], ['assets', 'Assets'], ['history', 'History']] as const).map(([key, label]) =>
-      <Btn key={key} label={label} secondary={screen !== key} onPress={() => { setError(''); setScreen(key); }}/>)}</View>}
-  </View>;
+    {!locked && <View style={s.navShell}><View style={s.nav}>{tabs.map(([key, label, icon]) =>
+      <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: activeTab === key }}
+        style={[s.navItem, activeTab === key && s.navCurrent]} onPress={() => { setError(''); setScreen(key); }}>
+        <Ionicons name={icon} size={20} color={activeTab === key ? palette.primary : palette.muted}/>
+        <Text style={[s.navText, activeTab === key && { color: palette.primary }]}>{label}</Text>
+      </Pressable>)}</View></View>}
+  </KeyboardAvoidingView>;
 }
 export default function App() {
   const [session, setSession] = useState<Session>();
@@ -240,8 +244,8 @@ export default function App() {
     }).catch(() => { if (current) setRestoreError('Could not restore the saved session.'); }).finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
   }, [attempt]);
-  return <><StatusBar style="light"/>
-    {loading ? <View style={[s.header, { flex: 1, justifyContent: 'center' }]}><Text style={s.brand}>FleetLedger</Text><ActivityIndicator color="#cce88b"/></View>
+  return <SafeAreaProvider><SafeAreaView style={s.screen}><StatusBar style="dark"/>
+    {loading ? <View style={[s.header, { flex: 1, justifyContent: 'center' }]}><Text style={s.brand}>FleetLedger</Text><ActivityIndicator color={palette.primary}/></View>
       : session ? <Workspace session={session} onLogout={() => {
         setSession(undefined);
         void Promise.allSettled([request('/auth/logout', session.token, 'POST'), saveToken()]);
@@ -250,5 +254,5 @@ export default function App() {
         <Btn label="Retry connection" onPress={() => setAttempt(value => value + 1)}/>
         <Btn label="Return to login" secondary onPress={() => { void saveToken().catch(() => undefined); setRestoreError(''); }}/></View>
       : <Login onLogin={async value => { await saveToken(value.token); setSession(value); }}/>
-    }</>;
+    }</SafeAreaView></SafeAreaProvider>;
 }
